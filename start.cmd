@@ -11,6 +11,8 @@ if not exist ".venv\Scripts\python.exe" (
 )
 set "PY=.venv\Scripts\python.exe"
 if not exist ".venv\seatsync.ready" (
+  "%PY%" -m pip install --upgrade pip
+  if errorlevel 1 goto failed
   "%PY%" -m pip install -r requirements.txt
   if errorlevel 1 goto failed
   type nul > .venv\seatsync.ready
