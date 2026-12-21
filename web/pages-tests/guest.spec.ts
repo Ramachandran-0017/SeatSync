@@ -1,6 +1,45 @@
 import { readFile } from "node:fs/promises";
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
+async function selectVersion(page: Page) {
+  const dialog = page.getByRole("dialog");
+  for (const name of ["Chennai", "Tamil", "3D"])
+    await dialog.getByRole("button", { name, exact: true }).click();
+  await dialog.getByRole("button", { name: /Choose seats/ }).click();
+}
+
+test("unique across discovery, saved, city and search", async ({ page }) => {
+  await page.goto("./");
+  const titles = page.locator(".feature h1, .cards h3");
+  async function unique(n: number) {
+    await expect(titles).toHaveCount(n);
+    expect(new Set(await titles.allTextContents()).size).toBe(n);
+  }
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await unique(33);
+  await click("Next event");
+  await unique(33);
+  await click("Save Avengers: Doomsday");
+  await click("Saved");
+  await unique(1);
+  await click("Movies");
+  await unique(27);
+  await page.getByLabel("Search events").fill("Avengers");
+  await unique(1);
+  await page.getByLabel("City", { exact: true }).selectOption("Bengaluru");
+  await page.locator(".card h3").click();
+  await click("Tamil");
+  await expect(
+    page.getByRole("button", { name: "2D", exact: true }),
+  ).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toContainText("3D");
+  await click("Close");
+  await page.getByLabel("City", { exact: true }).selectOption("Chennai");
+  await page.getByLabel("Search events").fill("Train");
+  await page.locator(".card h3").click();
+  await expect(page.getByRole("group", { name: "Showtimes" })).toBeVisible();
+});
 for (const width of [1440, 390]) {
   test("guest checkout and tab sync at " + width, async ({ page, context }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -19,12 +58,12 @@ for (const width of [1440, 390]) {
     ).toBeVisible();
     await expect(page.locator(".logo img")).toHaveJSProperty("complete", true);
     await btn("Movies").click();
-    await expect(page.locator(".cards article")).toHaveCount(38);
+    await expect(page.locator(".cards article")).toHaveCount(26);
     await expect
       .poll(
         () =>
           page
-            .locator(".cards .film-cover")
+            .locator(".film-cover")
             .evaluateAll(
               (images) =>
                 images.filter((x) => (x as HTMLImageElement).naturalWidth > 0)
@@ -32,12 +71,16 @@ for (const width of [1440, 390]) {
             ),
         { timeout: 15000 },
       )
-      .toBe(38);
+      .toBe(27);
     const language = page.getByLabel("Movie language");
     await language.selectOption({ label: "Tamil" });
-    await expect(page.locator(".cards")).toContainText("Train");
+    await expect(
+      page.getByRole("heading", { name: "Train", exact: true }),
+    ).toHaveCount(1);
     await language.selectOption({ label: "English" });
-    await expect(page.locator(".cards")).toContainText("Dune: Part Three");
+    await expect(
+      page.getByRole("heading", { name: "Dune: Part Three", exact: true }),
+    ).toHaveCount(1);
     await language.selectOption({ label: "All languages" });
     await expect(
       page.getByRole("heading", { name: "Now showing" }),
@@ -45,6 +88,7 @@ for (const width of [1440, 390]) {
     if (process.env.SHOTS)
       await page.screenshot({ path: "../.local/films-" + width + ".png" });
     await btn("Book tickets").click();
+    await selectVersion(page);
     await expect(page.getByText("Screen", { exact: true })).toBeVisible();
     await expect(
       page.getByRole("group", { name: "Showtimes" }).getByRole("button"),
@@ -69,6 +113,7 @@ for (const width of [1440, 390]) {
     await other
       .getByRole("button", { name: "Book tickets", exact: true })
       .click();
+    await selectVersion(other);
     const held = other.getByRole("button", { name: "B5", exact: true });
     await btn("Pay ₹469.64").click();
     await expect(
@@ -77,6 +122,7 @@ for (const width of [1440, 390]) {
     const ticket = page.getByRole("article", { name: "Digital ticket" });
     await expect(ticket).toBeVisible();
     await expect(ticket).toContainText("Avengers: Doomsday");
+    await expect(ticket).toContainText("Tamil · 3D");
     await expect(ticket).toContainText("₹469.64");
     await expect(ticket).toContainText(/4:00\s*pm/i);
     await expect(held).toBeEnabled();

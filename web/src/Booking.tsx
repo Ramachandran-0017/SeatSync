@@ -406,6 +406,11 @@ export function History({ open }: { open: (b: Booking) => void }) {
         >
           <div>
             <h3>{b.event.name}</h3>
+            {b.event.language && (
+              <div>
+                {movieInfo(b.event)} · {b.event.city}
+              </div>
+            )}
             {date(b.event.starts)} · {b.labels.join(", ")}
           </div>
           <small>

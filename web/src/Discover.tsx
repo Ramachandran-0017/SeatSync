@@ -17,7 +17,13 @@ import {
 } from "lucide-react";
 import { Show, date, money } from "./api";
 import { Poster } from "./Poster";
-import { filmFor, movieInfo, screenings } from "./movies";
+import { filmFor, screenings } from "./movies";
+import { ScreeningChoice } from "./ScreeningChoice";
+const titleKey = (e: Show) =>
+  e.category === "Movies"
+    ? "movie:" + e.name.trim().toLowerCase()
+    : String(e.id);
+const distinct = (values: string[]) => [...new Set(values)];
 const filters = [
   "All events",
   "Movies",
@@ -48,44 +54,114 @@ export function Discover({
   const [index, setIndex] = useState(0),
     [filter, setFilter] = useState("All events"),
     [sort, setSort] = useState("date");
-  const [saved, save] = useState<number[]>(() =>
+  const [saved, save] = useState<(number | string)[]>(() =>
     JSON.parse(localStorage.getItem("seatsync:saved") || "[]"),
   );
   const [language, setLanguage] = useState("");
-  const languages = Array.from(
-    new Set(shows.flatMap((e) => filmFor(e)?.languages ?? [])),
+  const [choices, setChoices] = useState<Show[]>();
+  const languages = distinct(
+    shows.flatMap((e) => (e.language ? [e.language] : [])),
   ).sort();
   const active = languages.includes(language) ? language : "";
-  const list = shows
-    .filter((e) => !active || filmFor(e)?.languages.includes(active))
-    .filter(
-      (e) => e.category !== "Movies" || screenings(shows, e)[0]?.id === e.id,
+  const all = new Map<string, Show[]>(),
+    matches = new Map<string, Show[]>();
+  function add(map: Map<string, Show[]>, e: Show) {
+    const key = titleKey(e);
+    if (!map.has(key)) map.set(key, []);
+    map.get(key)!.push(e);
+  }
+  const query = q.trim().toLowerCase();
+  for (const e of shows) {
+    add(all, e);
+    if (active && e.language !== active) continue;
+    if (filter !== "All events" && filter !== "Saved" && filter !== e.category)
+      continue;
+    if (
+      ![
+        e.name,
+        e.city,
+        e.category,
+        e.venue,
+        e.language,
+        e.format,
+        filmFor(e)?.genre,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(query)
     )
-    .filter(
-      (e) =>
-        (filter === filters[0] ||
-          filter === e.category ||
-          (filter === "Saved" && saved.includes(e.id))) &&
-        [e.name, e.city, e.category, e.venue, movieInfo(e)]
-          .join(" ")
-          .toLowerCase()
-          .includes(q.trim().toLowerCase()),
-    )
-    .sort((a, b) =>
-      sort === "date" ? a.starts - b.starts : a.price - b.price,
+      continue;
+    add(matches, e);
+  }
+  const options = (e: Show) => matches.get(titleKey(e))!;
+  const isSaved = (e: Show) =>
+    all
+      .get(titleKey(e))!
+      .some((s) => saved.includes(s.id) || saved.includes(titleKey(s)));
+  const compare = (a: Show, b: Show) =>
+    (sort === "price" ? a.price - b.price : 0) ||
+    a.starts - b.starts ||
+    a.id - b.id;
+  const list = [...matches.values()]
+    .map((group) => group.sort(compare)[0])
+    .filter((e) => filter !== "Saved" || isSaved(e))
+    .sort(compare);
+  const featured =
+    query || filter === "Saved" || list.length < 2 ? [] : list.slice(0, 3);
+  const f = featured[index % featured.length];
+  function info(e: Show) {
+    const names = distinct(
+      options(e).flatMap((s) => (s.language ? [s.language] : [])),
     );
-  const featured = list.slice(0, 3),
-    f = featured[index % featured.length];
-  function toggle(id: number) {
-    const ids = saved.includes(id)
-      ? saved.filter((v) => v !== id)
-      : [...saved, id];
+    return (
+      [names.join(", "), filmFor(e)?.genre].filter(Boolean).join(" · ") ||
+      e.category
+    );
+  }
+  function locationLabel(e: Show) {
+    const cities = distinct(options(e).map((s) => s.city));
+    return cities.length > 1 ? cities.join(", ") : e.venue + ", " + e.city;
+  }
+  function start(e: Show) {
+    if (
+      e.category !== "Movies" ||
+      screenings(options(e), e).length === options(e).length
+    )
+      open(e);
+    else setChoices(options(e));
+  }
+  function toggle(e: Show) {
+    const key = titleKey(e);
+    const ids = isSaved(e)
+      ? saved.filter(
+          (id) => id !== key && !all.get(key)!.some((s) => s.id === id),
+        )
+      : [...saved, key];
     save(ids);
     localStorage.setItem("seatsync:saved", JSON.stringify(ids));
   }
+  function heart(e: Show) {
+    return (
+      <button
+        className="like"
+        aria-label={"Save " + e.name}
+        aria-pressed={isSaved(e)}
+        onClick={() => toggle(e)}
+      >
+        <Heart size={18} fill={isSaved(e) ? "currentColor" : "none"} />
+      </button>
+    );
+  }
   return (
     <>
-      {f && !q && (
+      {choices && (
+        <ScreeningChoice
+          shows={choices}
+          open={open}
+          close={() => setChoices(undefined)}
+        />
+      )}
+      {f && (
         <section
           className={f.category === "Movies" ? "feature movie-hero" : "feature"}
           aria-label="Featured events"
@@ -106,17 +182,18 @@ export function Discover({
             <div className="details">
               <span>
                 <CalendarDays />
-                {f.category === "Movies" ? movieInfo(f) : date(f.starts)}
+                {f.category === "Movies" ? info(f) : date(f.starts)}
               </span>
               <span>
                 <MapPin />
-                {f.venue}, {f.city}
+                {locationLabel(f)}
               </span>
             </div>
-            <button className="primary" onClick={() => open(f)}>
+            <button className="primary" onClick={() => start(f)}>
               Book tickets <ArrowRight size={18} />
             </button>
           </div>
+          {heart(f)}
           {featured.length > 1 && (
             <div className="slider">
               {featured.map((e, i) => (
@@ -203,75 +280,72 @@ export function Discover({
           </div>
         )}
         <div className="cards">
-          {list.map((e) => (
-            <article
-              key={e.id}
-              className={e.category === "Movies" ? "card cinema" : "card"}
-            >
-              <button
-                onClick={() => open(e)}
-                className="block w-full text-left"
+          {list
+            .filter((e) => e !== f)
+            .map((e) => (
+              <article
+                key={e.id}
+                className={e.category === "Movies" ? "card cinema" : "card"}
               >
-                <div className="art">
-                  <Poster
-                    category={e.category}
-                    title={e.name}
-                    variant={e.id === 4 ? 1 : 0}
-                  />
-                  <div className="day">
-                    {date(e.starts, { day: "numeric" })}
-                    <small>{date(e.starts, { month: "short" })}</small>
+                <button
+                  onClick={() => start(e)}
+                  className="block w-full text-left"
+                >
+                  <div className="art">
+                    <Poster
+                      category={e.category}
+                      title={e.name}
+                      variant={e.id === 4 ? 1 : 0}
+                    />
+                    <div className="day">
+                      {date(e.starts, { day: "numeric" })}
+                      <small>{date(e.starts, { month: "short" })}</small>
+                    </div>
                   </div>
-                </div>
-                <div className="info">
-                  <small>
-                    {e.category === "Movies" ? (
-                      movieInfo(e)
-                    ) : (
-                      <>
-                        {e.category} <b>·</b>{" "}
-                        {date(e.starts, {
-                          weekday: "short",
-                          hour: "numeric",
-                          minute: "2-digit",
-                          hour12: true,
-                        })}
-                      </>
-                    )}
-                  </small>
-                  <h3>{e.name}</h3>
-                  <div className="flex gap-1 items-center">
-                    <MapPin size={15} />
-                    {e.venue}, {e.city}
+                  <div className="info">
+                    <small>
+                      {e.category === "Movies" ? (
+                        info(e)
+                      ) : (
+                        <>
+                          {e.category} <b>·</b>{" "}
+                          {date(e.starts, {
+                            weekday: "short",
+                            hour: "numeric",
+                            minute: "2-digit",
+                            hour12: true,
+                          })}
+                        </>
+                      )}
+                    </small>
+                    <h3>{e.name}</h3>
+                    <div className="flex gap-1 items-center">
+                      <MapPin size={15} />
+                      {locationLabel(e)}
+                    </div>
+                    <div className="price">
+                      <strong>
+                        {options(e).some((s) => s.price !== e.price)
+                          ? "From "
+                          : ""}
+                        {money(Math.min(...options(e).map((s) => s.price)))}
+                      </strong>{" "}
+                      per seat
+                      {e.category === "Movies" ? " + GST " : " "}
+                      {e.category === "Movies" && (
+                        <span className="screen-count">
+                          {distinct(options(e).map((s) => s.format || "")).join(
+                            " / ",
+                          )}
+                        </span>
+                      )}
+                      <ArrowUpRight size={21} className="ml-auto" />
+                    </div>
                   </div>
-                  <div className="price">
-                    <strong>{money(e.price)}</strong> per seat
-                    {e.category === "Movies" ? " + GST " : " "}
-                    {e.category === "Movies" && (
-                      <span className="screen-count">
-                        {screenings(shows, e).length}{" "}
-                        {screenings(shows, e).length === 1
-                          ? "showtime"
-                          : "showtimes"}
-                      </span>
-                    )}
-                    <ArrowUpRight size={21} className="ml-auto" />
-                  </div>
-                </div>
-              </button>
-              <button
-                className="like"
-                aria-label={"Save " + e.name}
-                aria-pressed={saved.includes(e.id)}
-                onClick={() => toggle(e.id)}
-              >
-                <Heart
-                  size={18}
-                  fill={saved.includes(e.id) ? "currentColor" : "none"}
-                />
-              </button>
-            </article>
-          ))}
+                </button>
+                {heart(e)}
+              </article>
+            ))}
         </div>
         {!list.length && (
           <div className="empty">

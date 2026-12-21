@@ -955,3 +955,34 @@ form select {
     font-size: 11px;
   }
 }
+
+.feature .like:not([aria-pressed="true"]) {
+  color: #302947;
+}
+dialog.version-choice {
+  overflow-y: auto;
+  max-height: 90dvh;
+  padding: 24px;
+}
+.version-choice h2 {
+  padding-right: 26px;
+}
+.version-choice fieldset {
+  margin: 14px 0;
+  min-width: 0;
+}
+.version-choice legend {
+  font-size: 13px;
+  font-weight: 750;
+  color: #252038;
+}
+.version-choice .show-times {
+  justify-content: flex-start;
+  margin-top: 6px;
+}
+.version-choice .show-times button {
+  padding: 0 14px;
+}
+.version-choice .primary {
+  margin-top: 8px;
+}

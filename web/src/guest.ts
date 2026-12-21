@@ -40,27 +40,36 @@ function read(now: number): State {
     changed = true;
   }
   // Keep earlier guest tickets and live events when adding movies.
-  films.forEach(({ name, venue, city, price, day }, i) => {
-    if (
-      state.events.some(
-        (e) => e.category === "Movies" && e.name === name && e.city === city,
-      )
-    )
-      return;
-    [750, 960, 1170].forEach((minutes, j) =>
-      state.events.push({
-        name,
-        city,
-        venue,
-        category: "Movies",
-        id: 1000 + i * 3 + j,
-        price: price * 100,
-        starts: midnight + day * 86400 + minutes * 60,
-        rows: 8,
-        columns: 12,
-      }),
+  films.forEach(({ name, venue, city, price, day, versions }, i) => {
+    const existing = state.events.filter(
+      (e) => e.category === "Movies" && e.name === name && e.city === city,
     );
-    changed = true;
+    for (const e of existing) {
+      if (!e.language) {
+        Object.assign(e, versions[0]);
+        changed = true;
+      }
+    }
+    versions.forEach(({ language, format }, v) => {
+      if (existing.some((e) => e.language === language && e.format === format))
+        return;
+      [750, 960, 1170].forEach((minutes, j) =>
+        state.events.push({
+          name,
+          city,
+          venue,
+          language,
+          format,
+          category: "Movies",
+          id: 1000 + i * 3 + j + v * 10000,
+          price: price * 100,
+          starts: midnight + day * 86400 + minutes * 60,
+          rows: 8,
+          columns: 12,
+        }),
+      );
+      changed = true;
+    });
   });
   if (changed) save(state);
   for (const b of state.tickets)

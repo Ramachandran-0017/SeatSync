@@ -57,6 +57,8 @@ class Event(Base):
     name: Mapped[str]
     category: Mapped[str]
     venue: Mapped[str]
+    language: Mapped[str | None]
+    format: Mapped[str | None]
     city: Mapped[str]
     starts: Mapped[int] = mapped_column(BigInteger, index=True)
     price: Mapped[int]

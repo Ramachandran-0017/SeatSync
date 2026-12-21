@@ -55,7 +55,12 @@ function calendar(b: Booking) {
     "UID:" + b.id + "@seatsync",
     "DTSTAMP:" + stamp(new Date()),
     "DTSTART:" + stamp(new Date(b.event.starts * 1000)),
-    "SUMMARY:" + escapeText(b.event.name + " (SeatSync demo)"),
+    "SUMMARY:" +
+      escapeText(
+        [b.event.name, b.event.language, b.event.format]
+          .filter(Boolean)
+          .join(" · ") + " (SeatSync demo)",
+      ),
     "LOCATION:" + escapeText(b.event.venue + ", " + b.event.city),
     "DESCRIPTION:" +
       escapeText(

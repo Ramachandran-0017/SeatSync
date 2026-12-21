@@ -4,6 +4,8 @@ export type Show = {
   starts: number;
   city: string;
   venue: string;
+  language?: string | null;
+  format?: string | null;
   category: string;
   rows: number;
   columns: number;

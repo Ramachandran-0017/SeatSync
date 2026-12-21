@@ -29,6 +29,8 @@ def describe(e):
             "id",
             "name",
             "venue",
+            "language",
+            "format",
             "city",
             "starts",
             "price",
@@ -78,22 +80,41 @@ async def seed():
             name, venue, city, price, day = (
                 film[k] for k in ("name", "venue", "city", "price", "day")
             )
-            if await db.scalar(
-                upcoming.where(
-                    Event.name == name, Event.category == "Movies", Event.city == city
-                ).limit(1)
-            ):
-                continue
-            for hour, minute in [(12, 30), (16, 0), (19, 30)]:
-                start = (today + timedelta(days=day)).replace(hour=hour, minute=minute, second=0)
-                await create_event(
-                    db,
-                    name=name,
-                    category="Movies",
-                    venue=venue,
-                    city=city,
-                    price=price * 100,
-                    starts=int(start.timestamp()),
-                    rows=8,
-                    columns=12,
+            current = (
+                await db.scalars(
+                    select(Event).where(
+                        Event.name == name,
+                        Event.category == "Movies",
+                        Event.city == city,
+                        Event.venue == venue,
+                        Event.starts > int(today.timestamp()),
+                    )
                 )
+            ).all()
+            # Retain existing screening IDs and seat holds when upgrading demo data.
+            for event in current:
+                if not event.language:
+                    event.language = film["versions"][0]["language"]
+                    event.format = film["versions"][0]["format"]
+            for version in film["versions"]:
+                if any(
+                    e.language == version["language"] and e.format == version["format"]
+                    for e in current
+                ):
+                    continue
+                for hour, minute in [(12, 30), (16, 0), (19, 30)]:
+                    start = (today + timedelta(days=day)).replace(
+                        hour=hour, minute=minute, second=0
+                    )
+                    await create_event(
+                        db,
+                        name=name,
+                        category="Movies",
+                        venue=venue,
+                        city=city,
+                        price=price * 100,
+                        starts=int(start.timestamp()),
+                        rows=8,
+                        columns=12,
+                        **version,
+                    )

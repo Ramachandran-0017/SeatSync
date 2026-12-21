@@ -31,13 +31,15 @@ def test_movie_screenings(client, auth):
 
     client.portal.call(seed)
     films = [e for e in client.get("/api/events").json() if e["category"] == "Movies"]
-    assert len(films) == 114
+    assert len(films) == 171
     shows = [e for e in films if e["name"] == "Avengers: Doomsday" and e["city"] == "Chennai"]
+    assert len(shows) == 18
+    shows.sort(key=lambda e: (e["language"], e["format"], e["starts"]))
     assert len({show["starts"] for show in shows}) == 3
     ticket = hold(client, auth, "B5", "B6", event=shows[0]["id"]).json()
     assert ticket["total"] == 46964
     assert action(client, auth, ticket, "confirm").json()["state"] == "confirmed"
-    for show, expected in zip(shows, ("sold", "free", "free"), strict=True):
+    for show, expected in zip(shows, ["sold"] + ["free"] * 17, strict=True):
         seats = client.get(f"/api/events/{show['id']}").json()["seats"]
         assert seats["B5"] == seats["B6"] == expected
 

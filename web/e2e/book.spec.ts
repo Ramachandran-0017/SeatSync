@@ -17,8 +17,12 @@ for (const width of [1440, 390]) {
     const button = (name: string) =>
       page.getByRole("button", { name, exact: true });
     await button("Movies").click();
-    await expect(page.locator(".card")).toHaveCount(38);
+    await expect(page.locator(".card")).toHaveCount(26);
     await button("Book tickets").click();
+    await button("Chennai").click();
+    await button("Tamil").click();
+    await button("3D").click();
+    await page.getByRole("button", { name: /Choose seats/ }).click();
     await button("B5").click();
     await button("B6").click();
     if (process.env.SHOTS && width > 500)
@@ -39,6 +43,10 @@ for (const width of [1440, 390]) {
     await expect(page.getByText("Ticket cancelled")).toBeVisible();
     await button("All events").click();
     await button("Book tickets").click();
+    await button("Chennai").click();
+    await button("Tamil").click();
+    await button("3D").click();
+    await page.getByRole("button", { name: /Choose seats/ }).click();
     await expect(button("B5")).toBeEnabled();
     await button("All events").click();
     await button("Music").click();
