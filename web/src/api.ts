@@ -20,8 +20,9 @@ export type Booking = {
 };
 export type Account = { email: string; token: string; admin: boolean };
 
+export const guestMode = import.meta.env.MODE === "pages";
 export const user = (): Account | null =>
-  JSON.parse(sessionStorage.getItem("account") || "null");
+  guestMode ? null : JSON.parse(sessionStorage.getItem("account") || "null");
 export const money = (p: number) => "₹" + (p / 100).toLocaleString("en-IN");
 export const date = (
   t: number,
@@ -43,6 +44,10 @@ export async function api<T>(
   body?: object,
   key?: string,
 ): Promise<T> {
+  if (import.meta.env.MODE === "pages") {
+    const { guestRequest } = await import("./guest");
+    return (await guestRequest(path, body, key)) as T;
+  }
   const token = user()?.token;
   const r = await fetch("/api" + path, {
     method: body ? "POST" : "GET",

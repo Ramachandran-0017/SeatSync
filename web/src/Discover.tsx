@@ -31,7 +31,7 @@ export function Discover({
     [filter, setFilter] = useState("All events"),
     [sort, setSort] = useState("date");
   const [saved, save] = useState<number[]>(() =>
-    JSON.parse(localStorage.getItem("saved") || "[]"),
+    JSON.parse(localStorage.getItem("seatsync:saved") || "[]"),
   );
   const featured = shows.slice(0, 3),
     f = featured[index % featured.length];
@@ -54,7 +54,7 @@ export function Discover({
       ? saved.filter((v) => v !== id)
       : [...saved, id];
     save(ids);
-    localStorage.setItem("saved", JSON.stringify(ids));
+    localStorage.setItem("seatsync:saved", JSON.stringify(ids));
   }
   return (
     <>

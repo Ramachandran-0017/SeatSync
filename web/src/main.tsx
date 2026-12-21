@@ -9,7 +9,7 @@ import {
   Ticket as TicketIcon,
   X,
 } from "lucide-react";
-import { Account, api, Booking, Show, user } from "./api";
+import { Account, api, Booking, Show, user, guestMode } from "./api";
 import { Discover } from "./Discover";
 import { History, Picker, Ticket } from "./Booking";
 import { Admin } from "./Admin";
@@ -109,7 +109,7 @@ function App() {
       .catch((e) => fail(e.message));
   }
   function enter(fn: () => void) {
-    if (user()) fn();
+    if (guestMode || user()) fn();
     else ask(() => fn);
   }
   function goto(next: Page) {
@@ -139,7 +139,11 @@ function App() {
       <header>
         <nav className="wrap">
           <button className="logo" onClick={home}>
-            <img src="/ticket.svg" width="36" alt="" />
+            <img
+              src={import.meta.env.BASE_URL + "ticket.svg"}
+              width="36"
+              alt=""
+            />
             SeatSync
           </button>
           <label className="search">
@@ -180,7 +184,7 @@ function App() {
           {account?.admin && (
             <button onClick={() => goto("admin")}>Admin</button>
           )}
-          {account ? (
+          {guestMode ? null : account ? (
             <button
               className="out"
               title={account.email}
@@ -196,6 +200,11 @@ function App() {
           )}
         </nav>
       </header>
+      {guestMode && (
+        <div className="guest-note">
+          Guest demo · Tickets are saved only in this browser. No real payments.
+        </div>
+      )}
       <main id="main" className="wrap">
         {page !== "home" && (
           <button className="back" onClick={home}>
@@ -226,7 +235,13 @@ function App() {
       </main>
       <footer className="wrap">
         SeatSync · Demo events · Times in IST
-        <a href="/docs">API documentation</a>
+        {guestMode ? (
+          <a href="https://github.com/Ramachandran-0017/SeatSync">
+            View source
+          </a>
+        ) : (
+          <a href="/docs">API documentation</a>
+        )}
       </footer>
       {pending && (
         <Login

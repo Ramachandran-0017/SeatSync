@@ -1,4 +1,12 @@
 @import "tailwindcss";
+.guest-note {
+  background: #eeecff;
+  color: #433690;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 650;
+  padding: 9px 18px;
+}
 :root {
   font-family: "Manrope Variable", sans-serif;
   color: #19192b;

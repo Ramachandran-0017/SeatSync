@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check, Clock3, MapPin } from "lucide-react";
-import { api, Booking, date, money, pay, Show } from "./api";
+import { api, Booking, date, money, pay, Show, guestMode } from "./api";
 type Snapshot = { seats: Record<string, string> };
 export function Picker({
   event,
@@ -44,12 +44,21 @@ export function Picker({
         timer = window.setTimeout(connect, 3000);
       };
     }
-    connect();
     const refresh = () =>
       api<Snapshot>("/events/" + event.id)
         .then(update)
         .catch((e) => fail(e.message));
     refresh();
+    if (guestMode) {
+      const interval = window.setInterval(refresh, 1000);
+      window.addEventListener("storage", refresh);
+      return () => {
+        off = true;
+        window.clearInterval(interval);
+        window.removeEventListener("storage", refresh);
+      };
+    }
+    connect();
     const fallback = setInterval(() => {
       if (ws.readyState !== WebSocket.OPEN) refresh();
     }, 4000);
@@ -89,7 +98,9 @@ export function Picker({
       <div className="panel map">
         <div className="flex items-center justify-between">
           <h2>Choose seats</h2>
-          <small className="live">{live ? "● Live" : "Refreshing"}</small>
+          <small className="live">
+            {guestMode ? "Guest demo" : live ? "● Live" : "Refreshing"}
+          </small>
         </div>
         <div className="legend">
           {["Available", "Selected", "Held", "Sold"].map((s, i) => (

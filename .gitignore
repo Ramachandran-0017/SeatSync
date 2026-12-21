@@ -12,6 +12,7 @@ htmlcov/
 .ruff_cache/
 node_modules/
 dist/
+dist-pages/
 test-results/
 playwright-report/
 .local/

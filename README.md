@@ -1,8 +1,14 @@
 # SeatSync
 
+**[Open the interactive SeatSync demo](https://ramachandran-0017.github.io/SeatSync/)** · Choose seats, try checkout, download a QR ticket and cancel it. No sign-in required. This version stores demo tickets in the current browser. Use the FastAPI deployment below for accounts and shared inventory.
+
 A FastAPI ticketing app for live events. Pick adjacent seats, hold them for five minutes, check out and present a single-use QR ticket. The server enforces inventory and pricing even when multiple buyers request the same seat.
 
 ![SeatSync event discovery on desktop](docs/discover.png)
+
+## GitHub Pages
+
+GitHub Pages serves the React guest build from the root of main. To update it, run `npm ci` and `npm run build:pages` inside web. Run `npx playwright test -c pages.config.ts` with Playwright Chromium installed. Commit the updated root index.html, ticket.svg and site directory with the source changes. The standard `npm run build` stays connected to FastAPI.
 
 ## Try it locally
 
