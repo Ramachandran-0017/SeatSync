@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: seatsync
+    runtime: docker
+    region: singapore
+    plan: free
+    autoDeployTrigger: "off"
+    healthCheckPath: /api/health
+    dockerCommand: >-
+      sh -c 'python -m alembic upgrade head && exec python -m uvicorn app.main:app --host 0.0.0.0 --port 10000 --no-access-log'
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: seatsync-db
+          property: connectionString
+      - key: SEED_DEMO
+        value: "true"
+databases:
+  - name: seatsync-db
+    plan: free
+    region: singapore
+    databaseName: seatsync
+    user: seatsync
+    ipAllowList: []

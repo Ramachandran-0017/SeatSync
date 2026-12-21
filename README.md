@@ -10,6 +10,14 @@ A FastAPI ticketing app for live events. Pick adjacent seats, hold them for five
 
 GitHub Pages serves the React guest build from the root of main. To update it, run `npm ci` and `npm run build:pages` inside web. Run `npx playwright test -c pages.config.ts` with Playwright Chromium installed. Commit the updated root index.html, ticket.svg and site directory with the source changes. The standard `npm run build` stays connected to FastAPI.
 
+## Host the full FastAPI app
+
+[Deploy SeatSync on Render](https://render.com/deploy?repo=https://github.com/Ramachandran-0017/SeatSync)
+
+Review the web service and PostgreSQL database in Render before creating them. The [blueprint](render.yaml) selects the free plans, generates the signing secret and connects FastAPI to the private database. Open the web service URL after the health check passes. Visitors can register, compete for the same seats and retrieve tickets across devices. Checkout is simulated. Redis and email delivery are optional and excluded from this setup.
+
+Render's [free database expires after 30 days](https://render.com/docs/free). Free services can sleep between visits. Plan for persistent hosting before relying on this setup long term.
+
 ## Try it locally
 
 On Windows with **Python 3.11 and Node.js 24**, double-click **start.cmd**. The first start installs dependencies, creates private settings, migrates SQLite and builds the React client. Keep the window open and visit [SeatSync](http://127.0.0.1:8090) or [Swagger UI](http://127.0.0.1:8090/docs). Press Ctrl+C to stop. Run the same launcher after restarting your computer.

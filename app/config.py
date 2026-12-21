@@ -1,3 +1,4 @@
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,6 +15,15 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     mail_from: str = "tickets@example.org"
     seed_demo: bool = True
+
+    @field_validator("database_url")
+    @classmethod
+    def select_async_driver(cls, url: str) -> str:
+        # Managed databases supply a standard PostgreSQL URI without a driver.
+        scheme, _, rest = url.partition("://")
+        if scheme in ("postgres", "postgresql"):
+            return "postgresql+psycopg://" + rest
+        return url
 
 
 settings = Settings()
