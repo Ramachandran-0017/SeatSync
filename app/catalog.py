@@ -1,5 +1,7 @@
+import json
 import time
 from datetime import datetime, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
@@ -15,11 +17,9 @@ SHOWS = [
     ("Half Serious", "Comedy", "The Comedy Club", "Hyderabad", 549),
 ]
 
-MOVIES = [
-    ("Orbit Nine", "Nova Cinemas · Screen 1", "Chennai", 199),
-    ("Monsoon Bay", "Harbour Cinema · Screen 2", "Bengaluru", 180),
-    ("Night Run", "Metro Multiplex · Screen 3", "Hyderabad", 220),
-]
+MOVIES = json.loads(
+    (Path(__file__).resolve().parents[1] / "web/src/films.json").read_text(encoding="utf8")
+)
 
 
 def describe(e):
@@ -74,9 +74,14 @@ async def seed():
                 columns=12,
             )
         # Each screening owns separate inventory. Upgrade existing demo databases too.
-        for day, (name, venue, city, price) in enumerate(MOVIES, start=1):
+        for film in MOVIES:
+            name, venue, city, price, day = (
+                film[k] for k in ("name", "venue", "city", "price", "day")
+            )
             if await db.scalar(
-                upcoming.where(Event.name == name, Event.category == "Movies").limit(1)
+                upcoming.where(
+                    Event.name == name, Event.category == "Movies", Event.city == city
+                ).limit(1)
             ):
                 continue
             for hour, minute in [(12, 30), (16, 0), (19, 30)]:

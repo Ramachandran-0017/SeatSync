@@ -22,3 +22,7 @@
 **/dist
 **/__pycache__
 **/.env*
+
+!web/src/art/
+!web/src/art/*
+!web/src/films.json

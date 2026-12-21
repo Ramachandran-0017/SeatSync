@@ -31,8 +31,8 @@ def test_movie_screenings(client, auth):
 
     client.portal.call(seed)
     films = [e for e in client.get("/api/events").json() if e["category"] == "Movies"]
-    assert len(films) == 9
-    shows = [e for e in films if e["name"] == "Orbit Nine"]
+    assert len(films) == 114
+    shows = [e for e in films if e["name"] == "Avengers: Doomsday" and e["city"] == "Chennai"]
     assert len({show["starts"] for show in shows}) == 3
     ticket = hold(client, auth, "B5", "B6", event=shows[0]["id"]).json()
     assert ticket["total"] == 39800

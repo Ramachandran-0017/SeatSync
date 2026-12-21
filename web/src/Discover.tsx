@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { Show, date, money } from "./api";
 import { Poster } from "./Poster";
-import { movieInfo, screenings } from "./movies";
+import { filmFor, movieInfo, screenings } from "./movies";
 const filters = [
   "All events",
   "Movies",
@@ -51,7 +51,13 @@ export function Discover({
   const [saved, save] = useState<number[]>(() =>
     JSON.parse(localStorage.getItem("seatsync:saved") || "[]"),
   );
+  const [language, setLanguage] = useState("");
+  const languages = Array.from(
+    new Set(shows.flatMap((e) => filmFor(e)?.languages ?? [])),
+  ).sort();
+  const active = languages.includes(language) ? language : "";
   const list = shows
+    .filter((e) => !active || filmFor(e)?.languages.includes(active))
     .filter(
       (e) => e.category !== "Movies" || screenings(shows, e)[0]?.id === e.id,
     )
@@ -80,7 +86,10 @@ export function Discover({
   return (
     <>
       {f && !q && (
-        <section className="feature" aria-label="Featured events">
+        <section
+          className={f.category === "Movies" ? "feature movie-hero" : "feature"}
+          aria-label="Featured events"
+        >
           <div className="scene">
             <Poster
               category={f.category}
@@ -166,6 +175,7 @@ export function Discover({
                 onClick={() => {
                   setIndex(0);
                   setFilter(v);
+                  if (v !== "Movies") setLanguage("");
                 }}
               >
                 <Icon size={16} />
@@ -174,9 +184,30 @@ export function Discover({
             );
           })}
         </div>
+        {filter === "Movies" && (
+          <div className="languages">
+            <select
+              aria-label="Movie language"
+              value={active}
+              onChange={(e) => {
+                setLanguage(e.target.value);
+                setIndex(0);
+              }}
+            >
+              <option value="">All languages</option>
+              {languages.map((l) => (
+                <option key={l}>{l}</option>
+              ))}
+            </select>
+            <span>21 Dec 2026 listings · Demo showtimes</span>
+          </div>
+        )}
         <div className="cards">
           {list.map((e) => (
-            <article key={e.id} className="card">
+            <article
+              key={e.id}
+              className={e.category === "Movies" ? "card cinema" : "card"}
+            >
               <button
                 onClick={() => open(e)}
                 className="block w-full text-left"

@@ -1,8 +1,32 @@
 import { DigitalTicket } from "./DigitalTicket";
 import { movieInfo } from "./movies";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Check, Clock3, MapPin } from "lucide-react";
 import { api, Booking, date, money, pay, Show, guestMode } from "./api";
+function Processing({ amount }: { amount: number }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const modal = ref.current!;
+    modal.showModal();
+    return () => modal.close();
+  }, []);
+  return (
+    <dialog
+      className="processing"
+      aria-label="Processing payment"
+      ref={ref}
+      onCancel={(e) => e.preventDefault()}
+    >
+      <div role="status">
+        <div className="payment-spinner" />
+        <h2>Processing payment</h2>
+        <strong>{money(amount)}</strong>
+        <p>Confirming your seats…</p>
+        <small>Demo only · No money will be charged</small>
+      </div>
+    </dialog>
+  );
+}
 type Snapshot = { seats: Record<string, string> };
 export function Picker({
   event,
@@ -20,7 +44,7 @@ export function Picker({
   const [live, setLive] = useState(false),
     [seats, setSeats] = useState<Snapshot["seats"]>({}),
     [chosen, choose] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false),
+  const [busy, setBusy] = useState(0),
     [error, fail] = useState(""),
     [key, newKey] = useState(crypto.randomUUID());
   const total = event.price * chosen.length;
@@ -84,7 +108,7 @@ export function Picker({
     else fail("Select up to six seats at a time.");
   }
   async function reserve() {
-    setBusy(true);
+    setBusy(total);
     fail("");
     try {
       const booking = await api<Booking>(
@@ -107,11 +131,12 @@ export function Picker({
     } catch (e) {
       fail((e as Error).message);
     } finally {
-      setBusy(false);
+      setBusy(0);
     }
   }
   return (
     <section className="columns">
+      {busy > 0 && <Processing amount={busy} />}
       <div className="panel map">
         <div className="flex items-center justify-between">
           <h2>Choose seats</h2>
@@ -134,7 +159,7 @@ export function Picker({
                 <button
                   key={show.id}
                   aria-pressed={event.id === show.id}
-                  disabled={busy}
+                  disabled={!!busy}
                   onClick={() => switchTime(show)}
                 >
                   {date(show.starts, {
@@ -171,7 +196,7 @@ export function Picker({
                       key={s}
                       aria-label={s}
                       aria-pressed={chosen.includes(s)}
-                      disabled={seats[s] !== "free" || busy}
+                      disabled={seats[s] !== "free" || !!busy}
                       onClick={() => select(s)}
                       className={
                         (chosen.includes(s) ? "selected" : seats[s] || "sold") +
@@ -191,7 +216,7 @@ export function Picker({
         <Summary event={event} labels={chosen} total={total} />
         <button
           className="primary w-full"
-          disabled={!chosen.length || busy}
+          disabled={!chosen.length || !!busy}
           onClick={() => enter(reserve)}
         >
           {busy
@@ -248,6 +273,7 @@ export function Ticket({
   const [now, tick] = useState(Date.now()),
     [err, fail] = useState(""),
     [busy, wait] = useState(false);
+  const [processing, processPayment] = useState(false);
   const left = Math.max(0, b.expires - Math.floor(now / 1000)),
     held = b.state === "held";
   useEffect(() => {
@@ -263,6 +289,7 @@ export function Ticket({
     )
       return;
     wait(true);
+    processPayment(!cancel && b.provider === "demo");
     fail("");
     try {
       const next = await (cancel
@@ -274,6 +301,7 @@ export function Ticket({
       fail((e as Error).message);
     } finally {
       wait(false);
+      processPayment(false);
     }
   }
   if (b.state === "confirmed")
@@ -288,6 +316,7 @@ export function Ticket({
     );
   return (
     <section className="panel pass">
+      {processing && <Processing amount={b.total} />}
       <div className="headline">
         {held ? (
           <>

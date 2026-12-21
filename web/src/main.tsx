@@ -221,7 +221,14 @@ function App() {
         ) : page === "home" ? (
           <Discover
             q={q}
-            shows={shows.filter((s) => !city || s.city === city)}
+            shows={shows.filter(
+              (s) =>
+                (!city || s.city === city) &&
+                !(
+                  s.category === "Movies" &&
+                  ["Orbit Nine", "Monsoon Bay", "Night Run"].includes(s.name)
+                ),
+            )}
             open={goto}
           />
         ) : page === "admin" ? (

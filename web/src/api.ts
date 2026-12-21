@@ -82,7 +82,10 @@ declare global {
 }
 export async function pay(b: Booking) {
   const path = "/bookings/" + b.id;
-  if (b.provider === "demo") return api<Booking>(path + "/confirm", {});
+  if (b.provider === "demo") {
+    await new Promise((resolve) => setTimeout(resolve, 1800));
+    return api<Booking>(path + "/confirm", {});
+  }
   if (!window.Razorpay) {
     await new Promise<void>((resolve, reject) => {
       const s = document.createElement("script");

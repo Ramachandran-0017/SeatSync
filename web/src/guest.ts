@@ -18,7 +18,9 @@ function read(now: number): State {
   const offset = 19800;
   const midnight = Math.floor((now + offset) / 86400) * 86400 - offset;
   const oldCount = state.events.length;
-  state.events = state.events.filter((e) => e.starts > now);
+  state.events = state.events.filter(
+    (e) => e.starts > now && (e.category !== "Movies" || e.id >= 1000),
+  );
   let changed = oldCount !== state.events.length;
   if (!state.events.some((e) => e.category !== "Movies")) {
     state.events.push(
@@ -37,8 +39,12 @@ function read(now: number): State {
     changed = true;
   }
   // Keep earlier guest tickets and live events when adding movies.
-  films.forEach(({ name, venue, city, price }, i) => {
-    if (state.events.some((e) => e.category === "Movies" && e.name === name))
+  films.forEach(({ name, venue, city, price, day }, i) => {
+    if (
+      state.events.some(
+        (e) => e.category === "Movies" && e.name === name && e.city === city,
+      )
+    )
       return;
     [750, 960, 1170].forEach((minutes, j) =>
       state.events.push({
@@ -46,9 +52,9 @@ function read(now: number): State {
         city,
         venue,
         category: "Movies",
-        id: 100 + i * 3 + j,
+        id: 1000 + i * 3 + j,
         price: price * 100,
-        starts: midnight + (i + 1) * 86400 + minutes * 60,
+        starts: midnight + day * 86400 + minutes * 60,
         rows: 8,
         columns: 12,
       }),

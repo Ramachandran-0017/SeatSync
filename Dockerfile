@@ -11,6 +11,7 @@ WORKDIR /srv
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt && useradd -m -u 10001 app
 COPY app app
+COPY web/src/films.json web/src/films.json
 COPY alembic.ini ./
 COPY migrations migrations
 COPY --from=frontend /src/dist web/dist
