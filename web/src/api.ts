@@ -70,7 +70,7 @@ export async function api<T>(
         : err.detail?.[0]?.msg || "Something went wrong. Please try again.",
     );
   }
-  return path.endsWith("/qr") ? (r.blob() as Promise<T>) : r.json();
+  return r.json();
 }
 
 type Proof = { razorpay_payment_id: string; razorpay_signature: string };

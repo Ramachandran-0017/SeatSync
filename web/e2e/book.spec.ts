@@ -30,13 +30,15 @@ for (const width of [1440, 390]) {
     await page.getByLabel("Email").fill("fan" + width + "@example.com");
     await page.getByLabel("Password").fill("Test-only-12345");
     await button("Create account").click();
-    await button("Confirm demo payment").click();
-    await expect(page.getByAltText("Admission QR code")).toBeVisible();
+    await button("Confirm booking").click();
+    await expect(
+      page.getByRole("article", { name: "Digital ticket" }),
+    ).toBeVisible();
     await button("My tickets").click();
     await page.getByText("confirmed", { exact: true }).click();
     page.once("dialog", (d) => d.accept());
-    await button("Cancel and refund").click();
-    await expect(page.getByText("Ticket refunded")).toBeVisible();
+    await button("Cancel booking").click();
+    await expect(page.getByText("Ticket cancelled")).toBeVisible();
     await button("All events").click();
     await button("Book tickets").click();
     await expect(button("B5")).toBeEnabled();

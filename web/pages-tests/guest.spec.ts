@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 
 for (const width of [1440, 390]) {
@@ -29,22 +30,41 @@ for (const width of [1440, 390]) {
       .click();
     const held = other.getByRole("button", { name: "B5", exact: true });
     await expect(held).toHaveClass(/held/);
-    await btn("Confirm demo payment").click();
-    const qr = page.getByAltText("Admission QR code");
-    await expect(qr).toBeVisible();
+    await btn("Confirm booking").click();
+    const ticket = page.getByRole("article", { name: "Digital ticket" });
+    await expect(ticket).toBeVisible();
     await expect(held).toHaveClass(/sold/);
     const [file] = await Promise.all([
       page.waitForEvent("download"),
-      page.getByText("Download QR ticket").click(),
+      btn("Save ticket").click(),
     ]);
     expect(await file.failure()).toBeNull();
+    await expect(ticket).toContainText("B5");
+    await expect(ticket).toContainText("B6");
+    await expect(ticket).toContainText(/SS-[A-F0-9]{10}/);
+    await expect(page.getByText(/QR code/i)).toHaveCount(0);
+    expect(file.suggestedFilename()).toMatch(/^SS-[A-F0-9]{10}\.png$/);
+    const png = await readFile(await file.path());
+    expect(png.toString("ascii", 1, 4)).toBe("PNG");
+    expect(png.length).toBeGreaterThan(20000);
+    if (process.env.SHOTS)
+      await file.saveAs("../.local/pass-" + width + ".png");
+    const [calendar] = await Promise.all([
+      page.waitForEvent("download"),
+      btn("Add to calendar").click(),
+    ]);
+    const event = await readFile(await calendar.path(), "utf8");
+    expect(event).toContain("BEGIN:VEVENT");
+    expect(event).toContain("DTSTART:");
+    expect(event).toContain("B5");
+    expect(event).toContain("B6");
     await page.reload();
     await btn("My tickets").click();
     await page.getByText("confirmed", { exact: true }).click();
-    await expect(qr).toBeVisible();
+    await expect(ticket).toBeVisible();
     page.once("dialog", (d) => d.accept());
-    await btn("Cancel and refund").click();
-    await expect(page.getByText("Ticket refunded")).toBeVisible();
+    await btn("Cancel booking").click();
+    await expect(page.getByText("Ticket cancelled")).toBeVisible();
     await expect(held).toBeEnabled();
     expect(errors).toEqual([]);
   });

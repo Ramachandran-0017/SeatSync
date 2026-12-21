@@ -6,7 +6,7 @@
 | --- | --- |
 | PostgreSQL 17, Python 3.11 | 14 tests passed, 93% application statement coverage (492 of 530 statements) |
 | Contention | 100 distinct accounts requested the same seat in concurrent in-process HTTP requests. One hold succeeded and 99 returned HTTP 409 |
-| Chrome against SQLite | Two flows passed at 1440 and 390 pixels, including registration, two seats, demo checkout, QR display, cancellation and release |
+| Chrome against SQLite | Two flows passed at 1440 and 390 pixels, including registration, two seats, demo checkout, digital ticket display, cancellation and release |
 | Migration | Applied the initial revision, checked schema drift, rolled back and reapplied on PostgreSQL |
 | Static checks | Ruff, TypeScript, Vite build, actionlint and Compose configuration passed |
 | Read-only load | 499 HTTP requests, zero failures, 6 ms median and 13 ms p95 on localhost |

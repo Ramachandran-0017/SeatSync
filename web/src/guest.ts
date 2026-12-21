@@ -1,5 +1,4 @@
 import type { Booking, Show } from "./api";
-import QRCode from "qrcode";
 
 // Only imported in the static build. No account data or payment details are stored.
 const storageKey = "seatsync:guest:v1";
@@ -91,22 +90,6 @@ async function execute(path: string, body?: object, key?: string) {
   }
   const b = tickets.find((b) => b.id === id);
   if (!b) throw Error("Ticket not found in this browser.");
-  if (action === "qr" && b.state === "confirmed") {
-    const canvas = await QRCode.toCanvas(
-      [
-        "SeatSync demo · No admission",
-        b.event.name,
-        b.labels.join(", "),
-        b.id,
-      ].join("\n"),
-      { width: 420 },
-    );
-    return new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob((blob) =>
-        blob ? resolve(blob) : reject(Error("QR code unavailable.")),
-      ),
-    );
-  }
   if (action === "confirm") {
     if (b.state === "confirmed") return b;
     if (b.state !== "held")

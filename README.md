@@ -1,8 +1,8 @@
 # SeatSync
 
-**[Open the interactive SeatSync demo](https://ramachandran-0017.github.io/SeatSync/)** · Choose seats, try checkout, download a QR ticket and cancel it. No sign-in required. This version stores demo tickets in the current browser. Use the FastAPI deployment below for accounts and shared inventory.
+**[Open the interactive SeatSync demo](https://ramachandran-0017.github.io/SeatSync/)** · Choose seats, save a digital ticket, add the show to your calendar and cancel a booking. No sign-in required. This version stores demo tickets in the current browser. Use the FastAPI deployment below for accounts and shared inventory.
 
-A FastAPI ticketing app for live events. Pick adjacent seats, hold them for five minutes, check out and present a single-use QR ticket. The server enforces inventory and pricing even when multiple buyers request the same seat.
+A FastAPI ticketing app for live events. Pick adjacent seats, hold them for five minutes, confirm the booking and save a personalized digital ticket. The server enforces inventory and pricing even when multiple buyers request the same seat.
 
 ![SeatSync event discovery on desktop](docs/discover.png)
 
@@ -25,7 +25,7 @@ On Windows with **Python 3.11 and Node.js 24**, double-click **start.cmd**. The 
 1. Open **Afterglow** and select two seats.
 2. Choose **Reserve seats**, then **New here? Create account**. Use a test email and a unique password.
 3. Open the same event in another browser window. Held seats turn amber and can't be selected.
-4. Confirm the demo payment, download the QR ticket and open **My tickets**. Cancelling refunds the simulated payment and releases both seats.
+4. Select **Confirm booking**, save the ticket as a PNG or calendar event and open **My tickets**. Cancelling refunds the simulated payment and releases both seats.
 
 Six fictional shows are seeded when there are no upcoming events at startup. Times display in India Standard Time. The local demo requires no external payment or email accounts.
 
@@ -80,7 +80,7 @@ python -m app.promote organizer@example.com
 docker compose exec api python -m app.promote organizer@example.com
 ```
 
-Use the project's virtual environment for native commands. On Windows, call `.venv\Scripts\python.exe` directly. Sign in again and open **Admin** to publish a show and view net sales. The organizer check-in endpoint accepts scanned QR text and admits a group once.
+Use the project's virtual environment for native commands. On Windows, call `.venv\Scripts\python.exe` directly. Sign in again and open **Admin** to publish a show and view net sales. The optional organizer API supports single-use check-in separately from the digital tickets shown in the app.
 
 ## Configuration and limits
 

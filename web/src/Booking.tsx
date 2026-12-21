@@ -1,3 +1,4 @@
+import { DigitalTicket } from "./DigitalTicket";
 import { useEffect, useState } from "react";
 import { Check, Clock3, MapPin } from "lucide-react";
 import { api, Booking, date, money, pay, Show, guestMode } from "./api";
@@ -202,34 +203,19 @@ export function Ticket({
 }) {
   const [now, tick] = useState(Date.now()),
     [err, fail] = useState(""),
-    [busy, wait] = useState(false),
-    [qr, image] = useState("");
+    [busy, wait] = useState(false);
   const left = Math.max(0, b.expires - Math.floor(now / 1000)),
     held = b.state === "held";
   useEffect(() => {
+    if (!held) return;
     const t = setInterval(() => tick(Date.now()), 1000);
-    let url = "",
-      closed = false;
-    if (b.state === "confirmed")
-      api<Blob>("/bookings/" + b.id + "/qr")
-        .then((data) => {
-          if (!closed) {
-            url = URL.createObjectURL(data);
-            image(url);
-          }
-        })
-        .catch((e) => fail(e.message));
-    return () => {
-      closed = true;
-      clearInterval(t);
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [b]);
+    return () => clearInterval(t);
+  }, [held]);
   async function run(cancel = false) {
     if (
       cancel &&
       !held &&
-      !window.confirm("Cancel this ticket and refund the test payment?")
+      !window.confirm("Cancel this booking and release your seats?")
     )
       return;
     wait(true);
@@ -246,6 +232,16 @@ export function Ticket({
       wait(false);
     }
   }
+  if (b.state === "confirmed")
+    return (
+      <section className="ticket-view">
+        <DigitalTicket booking={b} />
+        <button className="cancel" disabled={busy} onClick={() => run(true)}>
+          Cancel booking
+        </button>
+        {err && <p role="alert">{err}</p>}
+      </section>
+    );
   return (
     <section className="panel pass">
       <div className="headline">
@@ -262,7 +258,10 @@ export function Ticket({
         ) : (
           <>
             <Check size={19} />
-            Ticket {b.state}
+            Ticket{" "}
+            {b.state === "refunded" && b.provider === "demo"
+              ? "cancelled"
+              : b.state}
           </>
         )}
       </div>
@@ -277,23 +276,15 @@ export function Ticket({
             {busy
               ? "Processing…"
               : b.provider === "demo"
-                ? "Confirm demo payment"
+                ? "Confirm booking"
                 : "Pay with Razorpay Test"}
           </button>
-          <p className="note">Test checkout · No real money will be charged.</p>
+          <p className="note">Demo booking · No payment required.</p>
         </>
       ) : null}
-      {b.state === "confirmed" && qr && (
-        <div className="text-center">
-          <img className="w-44 mx-auto" alt="Admission QR code" src={qr} />
-          <a download={"SeatSync-" + b.id + ".png"} href={qr}>
-            Download QR ticket
-          </a>
-        </div>
-      )}
-      {(held || b.state === "confirmed") && (
+      {held && (
         <button className="cancel" disabled={busy} onClick={() => run(true)}>
-          {held ? "Release seats" : "Cancel and refund"}
+          Release seats
         </button>
       )}
       {err && <p role="alert">{err}</p>}
@@ -328,7 +319,11 @@ export function History({ open }: { open: (b: Booking) => void }) {
             <h3>{b.event.name}</h3>
             {date(b.event.starts)} · {b.labels.join(", ")}
           </div>
-          <small>{b.state}</small>
+          <small>
+            {b.state === "refunded" && b.provider === "demo"
+              ? "cancelled"
+              : b.state}
+          </small>
         </button>
       ))}
     </section>
