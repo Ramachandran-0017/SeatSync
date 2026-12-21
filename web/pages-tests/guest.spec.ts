@@ -51,9 +51,14 @@ for (const width of [1440, 390]) {
     ).toHaveCount(3);
     await page.getByRole("button", { name: /4:00\s*pm/i }).click();
     await btn("B5").click();
-    await expect(btn("Pay ₹199")).toBeEnabled();
+    await expect(btn("Pay ₹234.82")).toBeEnabled();
     await btn("B6").click();
-    await expect(btn("Pay ₹398")).toBeEnabled();
+    await expect(page.locator(".fare-lines > div")).toHaveText([
+      "2 × ₹199₹398",
+      "CGST (9%)₹35.82",
+      "SGST (9%)₹35.82",
+    ]);
+    await expect(btn("Pay ₹469.64")).toBeEnabled();
     if (process.env.SHOTS)
       await page.screenshot({
         path: "../.local/checkout-" + width + ".png",
@@ -65,14 +70,14 @@ for (const width of [1440, 390]) {
       .getByRole("button", { name: "Book tickets", exact: true })
       .click();
     const held = other.getByRole("button", { name: "B5", exact: true });
-    await btn("Pay ₹398").click();
+    await btn("Pay ₹469.64").click();
     await expect(
       page.getByRole("dialog", { name: "Processing payment" }),
-    ).toContainText("₹398");
+    ).toContainText("₹469.64");
     const ticket = page.getByRole("article", { name: "Digital ticket" });
     await expect(ticket).toBeVisible();
     await expect(ticket).toContainText("Avengers: Doomsday");
-    await expect(ticket).toContainText("₹398");
+    await expect(ticket).toContainText("₹469.64");
     await expect(ticket).toContainText(/4:00\s*pm/i);
     await expect(held).toBeEnabled();
     await other.getByRole("button", { name: /4:00\s*pm/i }).click();

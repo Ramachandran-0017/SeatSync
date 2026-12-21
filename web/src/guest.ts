@@ -1,3 +1,4 @@
+import { fare } from "./pricing";
 import type { Booking, Show } from "./api";
 import { films } from "./movies";
 
@@ -114,7 +115,7 @@ async function execute(path: string, body?: object, key?: string) {
       expires: Math.min(now + 300, event.starts),
       provider: "demo",
       state: "held",
-      total: event.price * labels.length,
+      total: fare(event, labels.length).total,
     };
     tickets.unshift(b);
     save(state);

@@ -245,7 +245,8 @@ export function Discover({
                     {e.venue}, {e.city}
                   </div>
                   <div className="price">
-                    <strong>{money(e.price)}</strong> per seat{" "}
+                    <strong>{money(e.price)}</strong> per seat
+                    {e.category === "Movies" ? " + GST " : " "}
                     {e.category === "Movies" && (
                       <span className="screen-count">
                         {screenings(shows, e).length}{" "}

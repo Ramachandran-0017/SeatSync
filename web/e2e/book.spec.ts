@@ -23,7 +23,7 @@ for (const width of [1440, 390]) {
     await button("B6").click();
     if (process.env.SHOTS && width > 500)
       await page.screenshot({ path: "../docs/seats.png" });
-    await button("Pay ₹398").click();
+    await button("Pay ₹469.64").click();
     await button("New here? Create account").click();
     await page.getByLabel("Email").fill("fan" + width + "@example.com");
     await page.getByLabel("Password").fill("Test-only-12345");
@@ -31,7 +31,7 @@ for (const width of [1440, 390]) {
     await expect(
       page.getByRole("article", { name: "Digital ticket" }),
     ).toBeVisible();
-    await expect(page.locator(".digital-ticket")).toContainText("₹398");
+    await expect(page.locator(".digital-ticket")).toContainText("₹469.64");
     await button("My tickets").click();
     await page.getByText("confirmed", { exact: true }).click();
     page.once("dialog", (d) => d.accept());

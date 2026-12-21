@@ -423,6 +423,17 @@ dialog h2 {
   justify-content: space-between;
   font-size: 15px;
 }
+.fare-lines {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.fare-lines > div {
+  display: flex;
+  justify-content: space-between;
+}
 .total {
   margin-bottom: 24px;
 }

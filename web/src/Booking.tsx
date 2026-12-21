@@ -1,3 +1,4 @@
+import { fare } from "./pricing";
 import { DigitalTicket } from "./DigitalTicket";
 import { movieInfo } from "./movies";
 import { useEffect, useState, useRef } from "react";
@@ -47,7 +48,7 @@ export function Picker({
   const [busy, setBusy] = useState(0),
     [error, fail] = useState(""),
     [key, newKey] = useState(crypto.randomUUID());
-  const total = event.price * chosen.length;
+  const { total } = fare(event, chosen.length);
   useEffect(() => {
     let off = false,
       ws: WebSocket,
@@ -241,6 +242,7 @@ function Summary({
   labels: string[];
   total: number;
 }) {
+  const bill = fare(event, labels.length);
   return (
     <>
       <small>{movieInfo(event)}</small>
@@ -254,6 +256,24 @@ function Summary({
         <span>Seats</span>
         <strong>{labels.join(", ") || "None selected"}</strong>
       </div>
+      {bill.component > 0 && bill.total === total && (
+        <div className="fare-lines">
+          <div>
+            <span>
+              {labels.length} × {money(event.price)}
+            </span>
+            <span>{money(bill.subtotal)}</span>
+          </div>
+          {["CGST", "SGST"].map((tax) => (
+            <div key={tax}>
+              <span>
+                {tax} ({bill.percent}%)
+              </span>
+              <span>{money(bill.component)}</span>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="split total">
         Total<strong>{money(total)}</strong>
       </div>

@@ -35,11 +35,18 @@ def test_movie_screenings(client, auth):
     shows = [e for e in films if e["name"] == "Avengers: Doomsday" and e["city"] == "Chennai"]
     assert len({show["starts"] for show in shows}) == 3
     ticket = hold(client, auth, "B5", "B6", event=shows[0]["id"]).json()
-    assert ticket["total"] == 39800
+    assert ticket["total"] == 46964
     assert action(client, auth, ticket, "confirm").json()["state"] == "confirmed"
     for show, expected in zip(shows, ("sold", "free", "free"), strict=True):
         seats = client.get(f"/api/events/{show['id']}").json()["seats"]
         assert seats["B5"] == seats["B6"] == expected
+
+
+def test_movie_tax():
+    assert booking.checkout_total("Movies", 10000, 2) == 21000
+    assert booking.checkout_total("Movies", 10001, 1) == 11801
+    assert booking.checkout_total("Movies", 19900, 1) == 23482
+    assert booking.checkout_total("Music", 19900, 2) == 39800
 
 
 def test_account(client, auth):

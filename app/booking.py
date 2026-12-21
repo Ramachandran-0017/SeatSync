@@ -13,6 +13,16 @@ from app.config import settings
 from app.db import Booking, Event, Notice, Seat, Session, User, write
 
 
+def checkout_total(category: str, price: int, count: int) -> int:
+    subtotal = price * count
+    if category != "Movies":
+        return subtotal
+    # In-state admission. Round each GST component to the nearest paisa.
+    rate_bps = 250 if price <= 10000 else 900
+    component = (subtotal * rate_bps + 5000) // 10000
+    return subtotal + 2 * component
+
+
 def now():
     return int(time.time())
 
@@ -103,7 +113,7 @@ async def reserve(user, event_id, labels, key: UUID):
             user_id=user.id,
             event_id=event.id,
             labels=labels,
-            total=event.price * len(labels),
+            total=checkout_total(event.category, event.price, len(labels)),
             expires=min(stamp + 300, event.starts),
             provider="razorpay" if settings.razorpay_key_id else "demo",
         )
