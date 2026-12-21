@@ -15,6 +15,12 @@ SHOWS = [
     ("Half Serious", "Comedy", "The Comedy Club", "Hyderabad", 549),
 ]
 
+MOVIES = [
+    ("Orbit Nine", "Nova Cinemas · Screen 1", "Chennai", 199),
+    ("Monsoon Bay", "Harbour Cinema · Screen 2", "Bengaluru", 180),
+    ("Night Run", "Metro Multiplex · Screen 3", "Hyderabad", 220),
+]
+
 
 def describe(e):
     return {
@@ -49,10 +55,10 @@ async def create_event(db, **data):
 
 async def seed():
     async with write() as db:
-        if await db.scalar(select(Event.id).where(Event.starts > int(time.time())).limit(1)):
-            return
         today = datetime.fromtimestamp(time.time(), ZoneInfo("Asia/Kolkata"))
-        for i, (name, category, venue, city, price) in enumerate(SHOWS):
+        upcoming = select(Event.id).where(Event.starts > int(today.timestamp()))
+        existing = await db.scalar(upcoming.where(Event.category != "Movies").limit(1))
+        for i, (name, category, venue, city, price) in enumerate([] if existing else SHOWS):
             start = (today + timedelta(days=5 + 3 * i)).replace(
                 hour=19 + i % 2, minute=30, second=0
             )
@@ -67,3 +73,22 @@ async def seed():
                 rows=8,
                 columns=12,
             )
+        # Each screening owns separate inventory. Upgrade existing demo databases too.
+        for day, (name, venue, city, price) in enumerate(MOVIES, start=1):
+            if await db.scalar(
+                upcoming.where(Event.name == name, Event.category == "Movies").limit(1)
+            ):
+                continue
+            for hour, minute in [(12, 30), (16, 0), (19, 30)]:
+                start = (today + timedelta(days=day)).replace(hour=hour, minute=minute, second=0)
+                await create_event(
+                    db,
+                    name=name,
+                    category="Movies",
+                    venue=venue,
+                    city=city,
+                    price=price * 100,
+                    starts=int(start.timestamp()),
+                    rows=8,
+                    columns=12,
+                )

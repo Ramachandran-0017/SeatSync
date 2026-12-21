@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { type Booking, date, money } from "./api";
 import { Poster } from "./Poster";
+import { movieInfo } from "./movies";
 import "./ticket.css";
 
 function download(file: Blob, name: string) {
@@ -100,7 +101,11 @@ export function DigitalTicket({ booking: b }: { booking: Booking }) {
     <>
       <article aria-label="Digital ticket" className="digital-ticket" ref={ref}>
         <div className="ticket-art">
-          <Poster category={e.category} variant={e.id === 4 ? 1 : 0} />
+          <Poster
+            category={e.category}
+            title={e.name}
+            variant={e.id === 4 ? 1 : 0}
+          />
           <div className="ticket-brand">
             <Ticket size={22} />
             SeatSync
@@ -111,7 +116,7 @@ export function DigitalTicket({ booking: b }: { booking: Booking }) {
           </span>
         </div>
         <div className="ticket-info">
-          <small>{e.category}</small>
+          <small>{movieInfo(e)}</small>
           <h1>{e.name}</h1>
           <p>
             <CalendarDays />

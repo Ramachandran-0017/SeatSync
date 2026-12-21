@@ -22,12 +22,12 @@ Render's [free database expires after 30 days](https://render.com/docs/free). Fr
 
 On Windows with **Python 3.11 and Node.js 24**, double-click **start.cmd**. The first start installs dependencies, creates private settings, migrates SQLite and builds the React client. Keep the window open and visit [SeatSync](http://127.0.0.1:8090) or [Swagger UI](http://127.0.0.1:8090/docs). Press Ctrl+C to stop. Run the same launcher after restarting your computer.
 
-1. Open **Afterglow** and select two seats.
-2. Choose **Reserve seats**, then **New here? Create account**. Use a test email and a unique password.
-3. Open the same event in another browser window. Held seats turn amber and can't be selected.
-4. Select **Confirm booking**, save the ticket as a PNG or calendar event and open **My tickets**. Cancelling refunds the simulated payment and releases both seats.
+1. Select **Movies**, open **Orbit Nine**, pick a showtime and choose two seats.
+2. Select **Pay ₹398**. On the FastAPI version, sign in or create an account if prompted. The demo simulates payment without collecting financial details.
+3. Save the ticket or add the screening to your calendar. The same seat labels are available independently at each showtime.
+4. Open **My tickets** to retrieve or cancel the booking. Cancellation releases both seats.
 
-Six fictional shows are seeded when there are no upcoming events at startup. Times display in India Standard Time. The local demo requires no external payment or email accounts.
+The demo includes six fictional live events and three fictional movies with three showtimes each. Times display in India Standard Time. The local demo requires no external payment or email accounts.
 
 ![Interactive seat selection with automatic totals](docs/seats.png)
 

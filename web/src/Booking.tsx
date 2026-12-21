@@ -1,14 +1,19 @@
 import { DigitalTicket } from "./DigitalTicket";
+import { movieInfo } from "./movies";
 import { useEffect, useState } from "react";
 import { Check, Clock3, MapPin } from "lucide-react";
 import { api, Booking, date, money, pay, Show, guestMode } from "./api";
 type Snapshot = { seats: Record<string, string> };
 export function Picker({
   event,
+  times,
+  switchTime,
   enter,
   done,
 }: {
   event: Show;
+  times: Show[];
+  switchTime: (e: Show) => void;
   enter: (fn: () => void) => void;
   done: (b: Booking) => void;
 }) {
@@ -18,6 +23,7 @@ export function Picker({
   const [busy, setBusy] = useState(false),
     [error, fail] = useState(""),
     [key, newKey] = useState(crypto.randomUUID());
+  const total = event.price * chosen.length;
   useEffect(() => {
     let off = false,
       ws: WebSocket,
@@ -81,13 +87,23 @@ export function Picker({
     setBusy(true);
     fail("");
     try {
-      done(
-        await api<Booking>(
-          "/events/" + event.id + "/holds",
-          { labels: chosen },
-          key,
-        ),
+      const booking = await api<Booking>(
+        "/events/" + event.id + "/holds",
+        { labels: chosen },
+        key,
       );
+      // Only finalize the exact simulated total the visitor agreed to.
+      if (
+        booking.provider === "demo" &&
+        booking.state === "held" &&
+        booking.total === total
+      ) {
+        try {
+          done(await pay(booking));
+        } catch {
+          done(booking);
+        }
+      } else done(booking);
     } catch (e) {
       fail((e as Error).message);
     } finally {
@@ -103,6 +119,34 @@ export function Picker({
             {guestMode ? "Guest demo" : live ? "● Live" : "Refreshing"}
           </small>
         </div>
+        {event.category === "Movies" && (
+          <div className="show-picker">
+            <div>
+              <strong>{event.name}</strong> ·{" "}
+              {date(event.starts, {
+                weekday: "short",
+                day: "numeric",
+                month: "short",
+              })}
+            </div>
+            <div className="show-times" role="group" aria-label="Showtimes">
+              {times.map((show) => (
+                <button
+                  key={show.id}
+                  aria-pressed={event.id === show.id}
+                  disabled={busy}
+                  onClick={() => switchTime(show)}
+                >
+                  {date(show.starts, {
+                    hour: "numeric",
+                    minute: "2-digit",
+                    hour12: true,
+                  })}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="legend">
           {["Available", "Selected", "Held", "Sold"].map((s, i) => (
             <span key={i}>
@@ -111,7 +155,9 @@ export function Picker({
             </span>
           ))}
         </div>
-        <div className="stage">Stage</div>
+        <div className="stage">
+          {event.category === "Movies" ? "Screen" : "Stage"}
+        </div>
         <div className="chairs">
           {Array.from({ length: event.rows }, (_, i) => {
             const row = String.fromCharCode(65 + i);
@@ -142,21 +188,19 @@ export function Picker({
         </div>
       </div>
       <aside className="panel">
-        <Summary
-          event={event}
-          labels={chosen}
-          total={event.price * chosen.length}
-        />
+        <Summary event={event} labels={chosen} total={total} />
         <button
           className="primary w-full"
           disabled={!chosen.length || busy}
           onClick={() => enter(reserve)}
         >
-          {busy ? "Reserving…" : "Reserve seats"}
+          {busy
+            ? "Processing…"
+            : total
+              ? "Pay " + money(total)
+              : "Select seats"}
         </button>
-        <p className="note">
-          Your seats will be held for up to five minutes during checkout.
-        </p>
+        <p className="note">Simulated payment · No money will be charged.</p>
         {error && <p role="alert">{error}</p>}
       </aside>
     </section>
@@ -174,7 +218,7 @@ function Summary({
 }) {
   return (
     <>
-      <small>{event.category}</small>
+      <small>{movieInfo(event)}</small>
       <h2>{event.name}</h2>
       <p>{date(event.starts)} IST</p>
       <div className="flex items-center gap-1 mt-1">
@@ -273,13 +317,9 @@ export function Ticket({
             disabled={busy}
             onClick={() => run()}
           >
-            {busy
-              ? "Processing…"
-              : b.provider === "demo"
-                ? "Confirm booking"
-                : "Pay with Razorpay Test"}
+            {busy ? "Processing…" : "Pay " + money(b.total)}
           </button>
-          <p className="note">Demo booking · No payment required.</p>
+          <p className="note">Simulated payment · No money will be charged.</p>
         </>
       ) : null}
       {held && (

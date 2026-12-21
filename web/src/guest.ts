@@ -1,4 +1,5 @@
 import type { Booking, Show } from "./api";
+import { films } from "./movies";
 
 // Only imported in the static build. No account data or payment details are stored.
 const storageKey = "seatsync:guest:v1";
@@ -16,20 +17,45 @@ function read(now: number): State {
   const state: State = raw ? JSON.parse(raw) : { events: [], tickets: [] };
   const offset = 19800;
   const midnight = Math.floor((now + offset) / 86400) * 86400 - offset;
-  if (!state.events.some((e) => e.starts > now)) {
-    state.events = catalog.map(([name, category, venue, city, rupees], i) => ({
-      name,
-      category,
-      venue,
-      city,
-      price: rupees * 100,
-      id: i + 1,
-      rows: 8,
-      columns: 12,
-      starts: midnight + (5 + 3 * i) * 86400 + (19 + (i % 2)) * 3600 + 1800,
-    }));
-    save(state);
+  const oldCount = state.events.length;
+  state.events = state.events.filter((e) => e.starts > now);
+  let changed = oldCount !== state.events.length;
+  if (!state.events.some((e) => e.category !== "Movies")) {
+    state.events.push(
+      ...catalog.map(([name, category, venue, city, rupees], i) => ({
+        name,
+        category,
+        venue,
+        city,
+        price: rupees * 100,
+        id: i + 1,
+        rows: 8,
+        columns: 12,
+        starts: midnight + (5 + 3 * i) * 86400 + (19 + (i % 2)) * 3600 + 1800,
+      })),
+    );
+    changed = true;
   }
+  // Keep earlier guest tickets and live events when adding movies.
+  films.forEach(({ name, venue, city, price }, i) => {
+    if (state.events.some((e) => e.category === "Movies" && e.name === name))
+      return;
+    [750, 960, 1170].forEach((minutes, j) =>
+      state.events.push({
+        name,
+        city,
+        venue,
+        category: "Movies",
+        id: 100 + i * 3 + j,
+        price: price * 100,
+        starts: midnight + (i + 1) * 86400 + minutes * 60,
+        rows: 8,
+        columns: 12,
+      }),
+    );
+    changed = true;
+  });
+  if (changed) save(state);
   for (const b of state.tickets)
     if (b.state === "held" && b.expires <= now) b.state = "expired";
   return state;

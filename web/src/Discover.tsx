@@ -7,6 +7,7 @@ import {
   CalendarDays,
   MapPin,
   Heart,
+  Clapperboard,
   Music2,
   Drama,
   MicVocal,
@@ -16,8 +17,25 @@ import {
 } from "lucide-react";
 import { Show, date, money } from "./api";
 import { Poster } from "./Poster";
-const filters = ["All events", "Music", "Comedy", "Theatre", "Sports", "Saved"];
-const icons = [LayoutGrid, Music2, MicVocal, Drama, Trophy, Heart];
+import { movieInfo, screenings } from "./movies";
+const filters = [
+  "All events",
+  "Movies",
+  "Music",
+  "Comedy",
+  "Theatre",
+  "Sports",
+  "Saved",
+];
+const icons = [
+  LayoutGrid,
+  Clapperboard,
+  Music2,
+  MicVocal,
+  Drama,
+  Trophy,
+  Heart,
+];
 export function Discover({
   shows,
   open,
@@ -33,15 +51,16 @@ export function Discover({
   const [saved, save] = useState<number[]>(() =>
     JSON.parse(localStorage.getItem("seatsync:saved") || "[]"),
   );
-  const featured = shows.slice(0, 3),
-    f = featured[index % featured.length];
   const list = shows
+    .filter(
+      (e) => e.category !== "Movies" || screenings(shows, e)[0]?.id === e.id,
+    )
     .filter(
       (e) =>
         (filter === filters[0] ||
           filter === e.category ||
           (filter === "Saved" && saved.includes(e.id))) &&
-        [e.name, e.city, e.category, e.venue]
+        [e.name, e.city, e.category, e.venue, movieInfo(e)]
           .join(" ")
           .toLowerCase()
           .includes(q.trim().toLowerCase()),
@@ -49,6 +68,8 @@ export function Discover({
     .sort((a, b) =>
       sort === "date" ? a.starts - b.starts : a.price - b.price,
     );
+  const featured = list.slice(0, 3),
+    f = featured[index % featured.length];
   function toggle(id: number) {
     const ids = saved.includes(id)
       ? saved.filter((v) => v !== id)
@@ -61,17 +82,22 @@ export function Discover({
       {f && !q && (
         <section className="feature" aria-label="Featured events">
           <div className="scene">
-            <Poster category={f.category} variant={f.id === 4 ? 1 : 0} />
+            <Poster
+              category={f.category}
+              title={f.name}
+              variant={f.id === 4 ? 1 : 0}
+            />
           </div>
           <div className="feature-text">
             <div className="overline flex items-center gap-2">
-              <Sparkles size={15} /> Featured event
+              <Sparkles size={15} />{" "}
+              {f.category === "Movies" ? "Featured movie" : "Featured event"}
             </div>
             <h1>{f.name}</h1>
             <div className="details">
               <span>
                 <CalendarDays />
-                {date(f.starts)}
+                {f.category === "Movies" ? movieInfo(f) : date(f.starts)}
               </span>
               <span>
                 <MapPin />
@@ -113,7 +139,13 @@ export function Discover({
       )}
       <section className="discover">
         <div className="flex justify-between items-center gap-2">
-          <h2>{q ? "Search results" : "Explore events"}</h2>
+          <h2>
+            {q
+              ? "Search results"
+              : filter === "Movies"
+                ? "Now showing"
+                : "Explore events"}
+          </h2>
           <select
             className="sort"
             aria-label="Sort by"
@@ -131,7 +163,10 @@ export function Discover({
               <button
                 key={v}
                 aria-pressed={filter === v}
-                onClick={() => setFilter(v)}
+                onClick={() => {
+                  setIndex(0);
+                  setFilter(v);
+                }}
               >
                 <Icon size={16} />
                 {v}
@@ -147,7 +182,11 @@ export function Discover({
                 className="block w-full text-left"
               >
                 <div className="art">
-                  <Poster category={e.category} variant={e.id === 4 ? 1 : 0} />
+                  <Poster
+                    category={e.category}
+                    title={e.name}
+                    variant={e.id === 4 ? 1 : 0}
+                  />
                   <div className="day">
                     {date(e.starts, { day: "numeric" })}
                     <small>{date(e.starts, { month: "short" })}</small>
@@ -155,13 +194,19 @@ export function Discover({
                 </div>
                 <div className="info">
                   <small>
-                    {e.category} <b>·</b>{" "}
-                    {date(e.starts, {
-                      weekday: "short",
-                      hour: "numeric",
-                      minute: "2-digit",
-                      hour12: true,
-                    })}
+                    {e.category === "Movies" ? (
+                      movieInfo(e)
+                    ) : (
+                      <>
+                        {e.category} <b>·</b>{" "}
+                        {date(e.starts, {
+                          weekday: "short",
+                          hour: "numeric",
+                          minute: "2-digit",
+                          hour12: true,
+                        })}
+                      </>
+                    )}
                   </small>
                   <h3>{e.name}</h3>
                   <div className="flex gap-1 items-center">
@@ -170,6 +215,14 @@ export function Discover({
                   </div>
                   <div className="price">
                     <strong>{money(e.price)}</strong> per seat{" "}
+                    {e.category === "Movies" && (
+                      <span className="screen-count">
+                        {screenings(shows, e).length}{" "}
+                        {screenings(shows, e).length === 1
+                          ? "showtime"
+                          : "showtimes"}
+                      </span>
+                    )}
                     <ArrowUpRight size={21} className="ml-auto" />
                   </div>
                 </div>

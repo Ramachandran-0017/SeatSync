@@ -103,7 +103,7 @@ Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, ma
 
 class NewEvent(BaseModel):
     name: Label
-    category: Literal["Music", "Comedy", "Sports", "Theatre"]
+    category: Literal["Music", "Comedy", "Sports", "Theatre", "Movies"]
     venue: Label
     city: Label
     price: int = Field(ge=100, le=1000000, description="Paise per seat")

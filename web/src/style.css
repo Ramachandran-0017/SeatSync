@@ -451,6 +451,57 @@ dialog p,
 .map .live {
   color: #127956;
 }
+.show-picker {
+  padding: 10px 0 18px;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+  font-size: 14px;
+}
+.show-picker strong {
+  color: #17172a;
+}
+.show-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 12px;
+}
+.show-times button {
+  background: white;
+  border: 1px solid #cac4ed;
+  color: #4d3bbe;
+  font-weight: 750;
+  padding: 0 18px;
+  min-height: 42px;
+  border-radius: 10px;
+}
+.show-times button:hover {
+  background: #f4f1ff;
+}
+.show-times button[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+.screen-count {
+  color: #4d3bbe;
+  margin-left: auto;
+  font-weight: 700;
+}
+.screen-count + svg {
+  margin-left: 0;
+  color: #4d3bbe;
+}
+@media (max-width: 480px) {
+  .show-times button {
+    font-size: 13px;
+    padding: 0 9px;
+  }
+  .show-times {
+    gap: 6px;
+  }
+}
 .legend {
   justify-content: center;
   margin: 20px 0;

@@ -16,24 +16,22 @@ for (const width of [1440, 390]) {
     ).toBeLessThanOrEqual(width);
     const button = (name: string) =>
       page.getByRole("button", { name, exact: true });
-    await button("Comedy").click();
-    await expect(
-      page.getByRole("heading", { name: "Off Script" }),
-    ).toBeVisible();
+    await button("Movies").click();
+    await expect(page.locator(".card")).toHaveCount(3);
     await button("Book tickets").click();
     await button("B5").click();
     await button("B6").click();
     if (process.env.SHOTS && width > 500)
       await page.screenshot({ path: "../docs/seats.png" });
-    await button("Reserve seats").click();
+    await button("Pay ₹398").click();
     await button("New here? Create account").click();
     await page.getByLabel("Email").fill("fan" + width + "@example.com");
     await page.getByLabel("Password").fill("Test-only-12345");
     await button("Create account").click();
-    await button("Confirm booking").click();
     await expect(
       page.getByRole("article", { name: "Digital ticket" }),
     ).toBeVisible();
+    await expect(page.locator(".digital-ticket")).toContainText("₹398");
     await button("My tickets").click();
     await page.getByText("confirmed", { exact: true }).click();
     page.once("dialog", (d) => d.accept());
@@ -42,6 +40,17 @@ for (const width of [1440, 390]) {
     await button("All events").click();
     await button("Book tickets").click();
     await expect(button("B5")).toBeEnabled();
+    await button("All events").click();
+    await button("Music").click();
+    await button("Book tickets").click();
+    await button("A1").click();
+    await button("A2").click();
+    await button("Pay ₹1,598").click();
+    await expect(page.locator(".digital-ticket")).toContainText("Afterglow");
+    await expect(page.locator(".digital-ticket")).toContainText("₹1,598");
+    page.once("dialog", (d) => d.accept());
+    await button("Cancel booking").click();
+    await expect(page.getByText("Ticket cancelled")).toBeVisible();
     expect(errors).toEqual([]);
   });
 }

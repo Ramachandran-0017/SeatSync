@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { MoviePoster } from "./MoviePoster";
 import { MicVocal, Drama, Volleyball } from "lucide-react";
 const series = (n: number) => Array.from({ length: n }, (_, i) => i);
 const rand = (n: number) => Math.abs(Math.sin(n * 536.77) * 1009) % 1;
@@ -31,11 +32,14 @@ const palettes = [
 export function Poster({
   category,
   variant = 0,
+  title = "",
 }: {
   category: string;
   variant?: number;
+  title?: string;
 }) {
   const uid = useId().replaceAll(":", "");
+  if (category === "Movies") return <MoviePoster title={title} />;
   const p = palettes[variant % 2];
   const ref = (part: string) => "url(#" + uid + part + ")";
   const type = category === "Comedy" ? 0 : category === "Theatre" ? 1 : 2;

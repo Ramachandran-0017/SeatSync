@@ -48,7 +48,7 @@ export function Admin({ refresh }: { refresh: () => void }) {
         <label>
           Category
           <select name="category">
-            {["Music", "Theatre", "Comedy", "Sports"].map((s) => (
+            {["Movies", "Music", "Theatre", "Comedy", "Sports"].map((s) => (
               <option key={s}>{s}</option>
             ))}
           </select>

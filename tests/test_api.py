@@ -26,6 +26,22 @@ def action(c, auth, b, name, **data):
     return c.post(f"/api/bookings/{b['id']}/{name}", json=data, headers=auth)
 
 
+def test_movie_screenings(client, auth):
+    from app.catalog import seed
+
+    client.portal.call(seed)
+    films = [e for e in client.get("/api/events").json() if e["category"] == "Movies"]
+    assert len(films) == 9
+    shows = [e for e in films if e["name"] == "Orbit Nine"]
+    assert len({show["starts"] for show in shows}) == 3
+    ticket = hold(client, auth, "B5", "B6", event=shows[0]["id"]).json()
+    assert ticket["total"] == 39800
+    assert action(client, auth, ticket, "confirm").json()["state"] == "confirmed"
+    for show, expected in zip(shows, ("sold", "free", "free"), strict=True):
+        seats = client.get(f"/api/events/{show['id']}").json()["seats"]
+        assert seats["B5"] == seats["B6"] == expected
+
+
 def test_account(client, auth):
     account = {"email": f"{uuid.uuid4()}@example.com", "password": "test-long-password"}
     assert client.get("/api/health").json()["status"] == "ok"

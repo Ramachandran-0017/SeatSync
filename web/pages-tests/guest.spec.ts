@@ -18,21 +18,42 @@ for (const width of [1440, 390]) {
       page.getByRole("heading", { name: "Explore events" }),
     ).toBeVisible();
     await expect(page.locator(".logo img")).toHaveJSProperty("complete", true);
+    await btn("Movies").click();
+    await expect(page.locator(".cards article")).toHaveCount(3);
+    await expect(
+      page.getByRole("heading", { name: "Now showing" }),
+    ).toBeVisible();
+    if (process.env.SHOTS)
+      await page.screenshot({ path: "../.local/films-" + width + ".png" });
     await btn("Book tickets").click();
+    await expect(page.getByText("Screen", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("group", { name: "Showtimes" }).getByRole("button"),
+    ).toHaveCount(3);
+    await page.getByRole("button", { name: /4:00\s*pm/i }).click();
     await btn("B5").click();
+    await expect(btn("Pay ₹199")).toBeEnabled();
     await btn("B6").click();
-    await btn("Reserve seats").click();
-    await expect(page.getByText(/Seats held for/)).toBeVisible();
+    await expect(btn("Pay ₹398")).toBeEnabled();
+    if (process.env.SHOTS)
+      await page.screenshot({
+        path: "../.local/checkout-" + width + ".png",
+        fullPage: true,
+      });
     const other = await context.newPage();
     await other.goto("./");
     await other
       .getByRole("button", { name: "Book tickets", exact: true })
       .click();
     const held = other.getByRole("button", { name: "B5", exact: true });
-    await expect(held).toHaveClass(/held/);
-    await btn("Confirm booking").click();
+    await btn("Pay ₹398").click();
     const ticket = page.getByRole("article", { name: "Digital ticket" });
     await expect(ticket).toBeVisible();
+    await expect(ticket).toContainText("Orbit Nine");
+    await expect(ticket).toContainText("₹398");
+    await expect(ticket).toContainText(/4:00\s*pm/i);
+    await expect(held).toBeEnabled();
+    await other.getByRole("button", { name: /4:00\s*pm/i }).click();
     await expect(held).toHaveClass(/sold/);
     const [file] = await Promise.all([
       page.waitForEvent("download"),

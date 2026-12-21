@@ -13,6 +13,7 @@ import { Account, api, Booking, Show, user, guestMode } from "./api";
 import { Discover } from "./Discover";
 import { History, Picker, Ticket } from "./Booking";
 import { Admin } from "./Admin";
+import { screenings } from "./movies";
 import "@fontsource-variable/manrope";
 import "./style.css";
 
@@ -152,7 +153,7 @@ function App() {
               type="search"
               aria-label="Search events"
               value={q}
-              placeholder="Search events or venues"
+              placeholder="Search movies, events or venues"
               onChange={(e) => {
                 query(e.target.value);
                 if (page !== "home") goto("home");
@@ -230,7 +231,14 @@ function App() {
         ) : "labels" in page ? (
           <Ticket b={page} done={goto} back={home} />
         ) : (
-          <Picker event={page} enter={enter} done={goto} />
+          <Picker
+            key={page.id}
+            event={page}
+            times={screenings(shows, page)}
+            switchTime={setPage}
+            enter={enter}
+            done={goto}
+          />
         )}
       </main>
       <footer className="wrap">
