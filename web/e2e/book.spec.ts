@@ -17,7 +17,7 @@ for (const width of [1440, 390]) {
     const button = (name: string) =>
       page.getByRole("button", { name, exact: true });
     await button("Movies").click();
-    await expect(page.locator(".card")).toHaveCount(26);
+    await expect(page.locator(".card")).toHaveCount(27);
     await button("Book tickets").click();
     await button("Chennai").click();
     await button("Tamil").click();

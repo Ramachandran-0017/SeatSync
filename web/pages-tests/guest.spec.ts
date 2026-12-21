@@ -10,7 +10,7 @@ async function selectVersion(page: Page) {
 
 test("unique across discovery, saved, city and search", async ({ page }) => {
   await page.goto("./");
-  const titles = page.locator(".feature h1, .cards h3");
+  const titles = page.locator(".cards h3");
   async function unique(n: number) {
     await expect(titles).toHaveCount(n);
     expect(new Set(await titles.allTextContents()).size).toBe(n);
@@ -18,7 +18,14 @@ test("unique across discovery, saved, city and search", async ({ page }) => {
   const click = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
   await unique(33);
+  const original = await titles.allTextContents();
+  const banner = page.locator(".feature h1");
+  const first = await banner.innerText();
+  expect(original).toContain(first);
   await click("Next event");
+  await expect(banner).not.toHaveText(first);
+  expect(original).toContain(await banner.innerText());
+  await expect(titles).toHaveText(original);
   await unique(33);
   await click("Save Avengers: Doomsday");
   await click("Saved");
@@ -58,12 +65,12 @@ for (const width of [1440, 390]) {
     ).toBeVisible();
     await expect(page.locator(".logo img")).toHaveJSProperty("complete", true);
     await btn("Movies").click();
-    await expect(page.locator(".cards article")).toHaveCount(26);
+    await expect(page.locator(".cards article")).toHaveCount(27);
     await expect
       .poll(
         () =>
           page
-            .locator(".film-cover")
+            .locator(".cards .film-cover")
             .evaluateAll(
               (images) =>
                 images.filter((x) => (x as HTMLImageElement).naturalWidth > 0)
@@ -75,11 +82,15 @@ for (const width of [1440, 390]) {
     const language = page.getByLabel("Movie language");
     await language.selectOption({ label: "Tamil" });
     await expect(
-      page.getByRole("heading", { name: "Train", exact: true }),
+      page
+        .locator(".cards")
+        .getByRole("heading", { name: "Train", exact: true }),
     ).toHaveCount(1);
     await language.selectOption({ label: "English" });
     await expect(
-      page.getByRole("heading", { name: "Dune: Part Three", exact: true }),
+      page
+        .locator(".cards")
+        .getByRole("heading", { name: "Dune: Part Three", exact: true }),
     ).toHaveCount(1);
     await language.selectOption({ label: "All languages" });
     await expect(

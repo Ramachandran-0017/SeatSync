@@ -280,72 +280,70 @@ export function Discover({
           </div>
         )}
         <div className="cards">
-          {list
-            .filter((e) => e !== f)
-            .map((e) => (
-              <article
-                key={e.id}
-                className={e.category === "Movies" ? "card cinema" : "card"}
+          {list.map((e) => (
+            <article
+              key={e.id}
+              className={e.category === "Movies" ? "card cinema" : "card"}
+            >
+              <button
+                onClick={() => start(e)}
+                className="block w-full text-left"
               >
-                <button
-                  onClick={() => start(e)}
-                  className="block w-full text-left"
-                >
-                  <div className="art">
-                    <Poster
-                      category={e.category}
-                      title={e.name}
-                      variant={e.id === 4 ? 1 : 0}
-                    />
-                    <div className="day">
-                      {date(e.starts, { day: "numeric" })}
-                      <small>{date(e.starts, { month: "short" })}</small>
-                    </div>
+                <div className="art">
+                  <Poster
+                    category={e.category}
+                    title={e.name}
+                    variant={e.id === 4 ? 1 : 0}
+                  />
+                  <div className="day">
+                    {date(e.starts, { day: "numeric" })}
+                    <small>{date(e.starts, { month: "short" })}</small>
                   </div>
-                  <div className="info">
-                    <small>
-                      {e.category === "Movies" ? (
-                        info(e)
-                      ) : (
-                        <>
-                          {e.category} <b>·</b>{" "}
-                          {date(e.starts, {
-                            weekday: "short",
-                            hour: "numeric",
-                            minute: "2-digit",
-                            hour12: true,
-                          })}
-                        </>
-                      )}
-                    </small>
-                    <h3>{e.name}</h3>
-                    <div className="flex gap-1 items-center">
-                      <MapPin size={15} />
-                      {locationLabel(e)}
-                    </div>
-                    <div className="price">
-                      <strong>
-                        {options(e).some((s) => s.price !== e.price)
-                          ? "From "
-                          : ""}
-                        {money(Math.min(...options(e).map((s) => s.price)))}
-                      </strong>{" "}
-                      per seat
-                      {e.category === "Movies" ? " + GST " : " "}
-                      {e.category === "Movies" && (
-                        <span className="screen-count">
-                          {distinct(options(e).map((s) => s.format || "")).join(
-                            " / ",
-                          )}
-                        </span>
-                      )}
-                      <ArrowUpRight size={21} className="ml-auto" />
-                    </div>
+                </div>
+                <div className="info">
+                  <small>
+                    {e.category === "Movies" ? (
+                      info(e)
+                    ) : (
+                      <>
+                        {e.category} <b>·</b>{" "}
+                        {date(e.starts, {
+                          weekday: "short",
+                          hour: "numeric",
+                          minute: "2-digit",
+                          hour12: true,
+                        })}
+                      </>
+                    )}
+                  </small>
+                  <h3>{e.name}</h3>
+                  <div className="flex gap-1 items-center">
+                    <MapPin size={15} />
+                    {locationLabel(e)}
                   </div>
-                </button>
-                {heart(e)}
-              </article>
-            ))}
+                  <div className="price">
+                    <strong>
+                      {options(e).some((s) => s.price !== e.price)
+                        ? "From "
+                        : ""}
+                      {money(Math.min(...options(e).map((s) => s.price)))}
+                    </strong>{" "}
+                    per seat
+                    {e.category === "Movies" ? " + GST " : " "}
+                    {e.category === "Movies" && (
+                      <span className="screen-count">
+                        {distinct(options(e).map((s) => s.format || "")).join(
+                          " / ",
+                        )}
+                      </span>
+                    )}
+                    <ArrowUpRight size={21} className="ml-auto" />
+                  </div>
+                </div>
+              </button>
+              {heart(e)}
+            </article>
+          ))}
         </div>
         {!list.length && (
           <div className="empty">
